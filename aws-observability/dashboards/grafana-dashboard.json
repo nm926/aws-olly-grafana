@@ -1,0 +1,337 @@
+{
+  "dashboard": {
+    "title": "AWS Observability Overview",
+    "uid": "aws-observability-overview",
+    "tags": ["aws", "observability", "cloudwatch"],
+    "timezone": "browser",
+    "schemaVersion": 38,
+    "version": 1,
+    "refresh": "5m",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "EC2 CPU Utilization",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "refId": "A",
+            "queryType": "",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "AWS/EC2",
+            "metricName": "CPUUtilization",
+            "dimensions": {"InstanceId": "*"},
+            "stat": "Average",
+            "period": "300"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 70, "color": "yellow"},
+                {"value": 85, "color": "red"}
+              ]
+            }
+          }
+        },
+        "options": {
+          "legend": {"displayMode": "table", "placement": "bottom"},
+          "tooltip": {"mode": "single"}
+        }
+      },
+      {
+        "id": 2,
+        "title": "EC2 Memory Utilization",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "CWAgent",
+            "metricName": "mem_used_percent",
+            "dimensions": {"InstanceId": "*"},
+            "stat": "Average",
+            "period": "300"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 75, "color": "yellow"},
+                {"value": 90, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "EC2 Status Checks",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 8},
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "AWS/EC2",
+            "metricName": "StatusCheckFailed",
+            "dimensions": {"InstanceId": "*"},
+            "stat": "Maximum",
+            "period": "60"
+          }
+        ],
+        "options": {
+          "colorMode": "background",
+          "graphMode": "none"
+        }
+      },
+      {
+        "id": 4,
+        "title": "RDS CPU Utilization",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "AWS/RDS",
+            "metricName": "CPUUtilization",
+            "dimensions": {"DBInstanceIdentifier": "*"},
+            "stat": "Average",
+            "period": "300"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 70, "color": "yellow"},
+                {"value": 85, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "RDS Connections",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "AWS/RDS",
+            "metricName": "DatabaseConnections",
+            "dimensions": {"DBInstanceIdentifier": "*"},
+            "stat": "Maximum",
+            "period": "300"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "ALB Request Count",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "AWS/ApplicationELB",
+            "metricName": "RequestCount",
+            "dimensions": {"LoadBalancer": "*"},
+            "stat": "Sum",
+            "period": "300"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "ALB Response Time (p95)",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20},
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "AWS/ApplicationELB",
+            "metricName": "TargetResponseTime",
+            "dimensions": {"LoadBalancer": "*"},
+            "stat": "p95",
+            "period": "300"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 1, "color": "yellow"},
+                {"value": 3, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 8,
+        "title": "Lambda Invocations & Errors",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 28},
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "AWS/Lambda",
+            "metricName": "Invocations",
+            "dimensions": {"FunctionName": "*"},
+            "stat": "Sum",
+            "period": "300"
+          },
+          {
+            "refId": "B",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "AWS/Lambda",
+            "metricName": "Errors",
+            "dimensions": {"FunctionName": "*"},
+            "stat": "Sum",
+            "period": "300"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Lambda Duration (p95)",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 28},
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "AWS/Lambda",
+            "metricName": "Duration",
+            "dimensions": {"FunctionName": "*"},
+            "stat": "p95",
+            "period": "300"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ms",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 1000, "color": "yellow"},
+                {"value": 3000, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 10,
+        "title": "SQS Queue Depth",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 36},
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "AWS/SQS",
+            "metricName": "ApproximateNumberOfMessagesVisible",
+            "dimensions": {"QueueName": "*"},
+            "stat": "Maximum",
+            "period": "300"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 500, "color": "yellow"},
+                {"value": 1000, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 11,
+        "title": "ECS CPU & Memory",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 36},
+        "targets": [
+          {
+            "refId": "A",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "ECS/ContainerInsights",
+            "metricName": "CPUUtilization",
+            "dimensions": {"ClusterName": "*", "ServiceName": "*"},
+            "stat": "Average",
+            "period": "300"
+          },
+          {
+            "refId": "B",
+            "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+            "region": "$region",
+            "namespace": "ECS/ContainerInsights",
+            "metricName": "MemoryUtilization",
+            "dimensions": {"ClusterName": "*", "ServiceName": "*"},
+            "stat": "Average",
+            "period": "300"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent"
+          }
+        }
+      }
+    ],
+    "templating": {
+      "list": [
+        {
+          "name": "region",
+          "type": "textbox",
+          "query": "us-east-1",
+          "current": {"value": "us-east-1"},
+          "options": [{"text": "us-east-1", "value": "us-east-1"}]
+        }
+      ]
+    }
+  }
+}

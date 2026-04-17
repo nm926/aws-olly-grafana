@@ -1,0 +1,231 @@
+name: Deploy Observability
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'terraform/**'
+      - 'dashboards/**'
+      - 'alerts/**'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - development
+          - staging
+          - production
+
+env:
+  AWS_REGION: us-east-1
+  TERRAFORM_VERSION: 1.6.0
+
+jobs:
+  terraform-validate:
+    name: Validate Terraform
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Terraform Init
+        working-directory: ./terraform
+        run: terraform init
+
+      - name: Terraform Validate
+        working-directory: ./terraform
+        run: terraform validate
+
+      - name: Terraform Plan
+        working-directory: ./terraform
+        run: terraform plan -out=tfplan
+        continue-on-error: true
+
+      - name: Upload Terraform Plan
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: tfplan
+          path: terraform/tfplan
+          retention-days: 7
+
+  terraform-apply:
+    name: Apply Terraform
+    runs-on: ubuntu-latest
+    needs: terraform-validate
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      id-token: write
+      contents: read
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Terraform Init
+        working-directory: ./terraform
+        run: terraform init
+
+      - name: Download Terraform Plan
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: terraform/
+
+      - name: Terraform Apply
+        working-directory: ./terraform
+        run: terraform apply -auto-approve tfplan
+
+      - name: Terraform Output
+        working-directory: ./terraform
+        id: tf-output
+        run: |
+          echo "grafana_endpoint=$(terraform output -raw grafana_workspace_endpoint)" >> $GITHUB_OUTPUT
+          echo "cloudwatch_dashboard=$(terraform output -raw cloudwatch_dashboard_name)" >> $GITHUB_OUTPUT
+          echo "sns_topic=$(terraform output -raw sns_topic_arn)" >> $GITHUB_OUTPUT
+
+      - name: Post Apply Outputs
+        run: |
+          echo "✅ Grafana Endpoint: ${{ steps.tf-output.outputs.grafana_endpoint }}"
+          echo "✅ CloudWatch Dashboard: ${{ steps.tf-output.outputs.cloudwatch_dashboard }}"
+          echo "✅ SNS Topic: ${{ steps.tf-output.outputs.sns_topic }}"
+
+  deploy-grafana-dashboards:
+    name: Deploy Grafana Dashboards
+    runs-on: ubuntu-latest
+    needs: terraform-apply
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      id-token: write
+      contents: read
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Get Grafana Workspace ID
+        run: |
+          WORKSPACE_ID=$(aws grafana list-workspaces --query 'workspaces[0].id' --output text)
+          echo "WORKSPACE_ID=$WORKSPACE_ID" >> $GITHUB_ENV
+
+      - name: Deploy CloudWatch Dashboard JSON
+        run: |
+          # Upload dashboard JSON to S3 or apply via API
+          aws s3 cp dashboards/cloudwatch-dashboard.json s3://${{ vars.DASHBOARD_BUCKET }}/dashboards/
+          echo "Dashboard uploaded to S3"
+
+      - name: Create Grafana Data Source
+        run: |
+          # Create CloudWatch data source in Grafana
+          aws grafana create-workspace-data-source \
+            --workspace-id ${{ env.WORKSPACE_ID }} \
+            --name cloudwatch \
+            --type cloudwatch \
+            --data-source-config '{"type":"cloudwatch","accessMode":"proxy"}'
+
+      - name: Import Grafana Dashboard
+        run: |
+          # Use Grafana API to import dashboard
+          DASHBOARD_JSON=$(cat dashboards/grafana-dashboard.json)
+          curl -X POST "https://${{ env.WORKSPACE_ID }}.grafana.aws.amazon.com/api/dashboards/db" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${{ secrets.GRAFANA_API_KEY }}" \
+            -d "$DASHBOARD_JSON"
+
+  deploy-alerts:
+    name: Deploy CloudWatch Alerts
+    runs-on: ubuntu-latest
+    needs: terraform-apply
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      id-token: write
+      contents: read
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy Alarm Configuration
+        run: |
+          # Alarms are deployed via Terraform
+          # This step validates alarm configuration
+          aws cloudwatch describe-alarms --alarm-name-prefix ${{ github.event.inputs.environment || 'production' }} \
+            --query 'MetricAlarms[].AlarmName'
+
+      - name: Verify SNS Subscriptions
+        run: |
+          TOPIC_ARN=$(aws sns list-topics --query 'Topics[?contains(TopicArn, `observability-alerts`)].TopicArn' --output text)
+          aws sns list-subscriptions-by-topic --topic-arn $TOPIC_ARN \
+            --query 'Subscriptions[].Endpoint'
+
+  notify-deployment:
+    name: Notify Deployment
+    runs-on: ubuntu-latest
+    needs: [terraform-apply, deploy-grafana-dashboards, deploy-alerts]
+    if: always()
+    
+    steps:
+      - name: Send Success Notification
+        if: needs.terraform-apply.result == 'success'
+        run: |
+          aws sns publish \
+            --topic-arn ${{ needs.terraform-apply.outputs.sns_topic }} \
+            --subject "✅ Observability Deployment Successful" \
+            --message "Deployment to ${{ github.event.inputs.environment || 'production' }} completed successfully."
+
+      - name: Send Failure Notification
+        if: needs.terraform-apply.result == 'failure'
+        run: |
+          aws sns publish \
+            --topic-arn ${{ needs.terraform-apply.outputs.sns_topic }} \
+            --subject "❌ Observability Deployment Failed" \
+            --message "Deployment to ${{ github.event.inputs.environment || 'production' }} failed. Check GitHub Actions for details."
+
+outputs:
+  sns_topic:
+    description: "SNS Topic ARN"
+    value: ${{ needs.terraform-apply.outputs.sns_topic }}

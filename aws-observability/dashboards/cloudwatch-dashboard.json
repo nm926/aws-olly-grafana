@@ -1,0 +1,159 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "properties": {
+        "title": "EC2 CPU Utilization",
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "metrics": [
+          ["AWS/EC2", "CPUUtilization", "InstanceId", "i-0123456789abcdef0"],
+          [".", ".", "InstanceId", "i-0123456789abcdef1"]
+        ],
+        "legend": {"position": "bottom"}
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "EC2 Memory Utilization",
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "metrics": [
+          ["CWAgent", "mem_used_percent", "InstanceId", "i-0123456789abcdef0"],
+          [".", ".", "InstanceId", "i-0123456789abcdef1"]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "EC2 Network In/Out",
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "metrics": [
+          ["AWS/EC2", "NetworkIn", "InstanceId", "i-0123456789abcdef0"],
+          [".", "NetworkOut", ".", "."]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "RDS CPU & Connections",
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "metrics": [
+          ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", "my-database"],
+          [".", "DatabaseConnections", ".", "."]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "RDS Storage",
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "metrics": [
+          ["AWS/RDS", "FreeStorageSpace", "DBInstanceIdentifier", "my-database"],
+          ["AWS/RDS", "WriteIOPS", ".", "."],
+          ["AWS/RDS", "ReadIOPS", ".", "."]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "ALB Request Metrics",
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "metrics": [
+          ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", "app/my-alb/1234567890"],
+          ["AWS/ApplicationELB", "TargetResponseTime", ".", "."]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "ALB Errors & Targets",
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "metrics": [
+          ["AWS/ApplicationELB", "Target5xxCount", "LoadBalancer", "app/my-alb/1234567890"],
+          ["AWS/ApplicationELB", "Target4xxCount", ".", "."],
+          ["AWS/ApplicationELB", "UnhealthyHostCount", ".", "."]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "Lambda Invocations",
+        "period": 60,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "metrics": [
+          ["AWS/Lambda", "Invocations", "FunctionName", "my-function"],
+          ["AWS/Lambda", "Errors", ".", "."],
+          ["AWS/Lambda", "Throttles", ".", "."]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "Lambda Duration",
+        "period": 60,
+        "stat": "Average",
+        "region": "us-east-1",
+        "metrics": [
+          ["AWS/Lambda", "Duration", "FunctionName", "my-function"]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "SQS Queue Metrics",
+        "period": 300,
+        "stat": "Maximum",
+        "region": "us-east-1",
+        "metrics": [
+          ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "my-queue"],
+          ["AWS/SQS", "ApproximateAgeOfOldestMessage", ".", "."]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "title": "ECS Container Insights",
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "metrics": [
+          ["ECS/ContainerInsights", "CPUUtilization", "ClusterName", "my-cluster", "ServiceName", "my-service"],
+          ["ECS/ContainerInsights", "MemoryUtilization", ".", ".", ".", "."]
+        ]
+      }
+    },
+    {
+      "type": "log",
+      "properties": {
+        "title": "Application Logs",
+        "region": "us-east-1",
+        "logGroupName": "/aws/application/production",
+        "query": "fields @timestamp, @message | filter @message like /ERROR/ | sort @timestamp desc | limit 50"
+      }
+    }
+  ]
+}

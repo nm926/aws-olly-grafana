@@ -1,0 +1,100 @@
+# ===================================================================
+# Grafana Notification Templates
+# ===================================================================
+
+templates:
+  # CloudWatch Alert Template
+  - name: "cloudwatch-alert"
+    title: "{{ .Status }}: {{ .Labels.alertname }}"
+    content: |
+      ## {{ .Labels.alertname }}
+      
+      **Status:** {{ .Status }}
+      **Severity:** {{ .Labels.severity }}
+      **Region:** {{ .Labels.region }}
+      **Time:** {{ .StartsAt }}
+      
+      {{ range .Alerts }}
+      ### {{ .Labels.alertname }}
+      | Field | Value |
+      |-------|-------|
+      | Instance | {{ .Labels.instance }} |
+      | Metric | {{ .Labels.metric_name }} |
+      | Value | {{ .Annotations.value }} |
+      | Description | {{ .Annotations.description }} |
+      
+      [View in CloudWatch](https://console.aws.amazon.com/cloudwatch/home?region={{ .Labels.region }}#alarmsV2:alarm={{ .Labels.alarm_name }})
+      {{ end }}
+    
+    # Slack Template
+  - name: "slack-alert"
+    title: "{{ .Status }}: {{ .Labels.alertname }}"
+    content: |
+      *{{ .Labels.alertname }}*
+      
+      *Status:* {{ .Status }}
+      *Severity:* {{ .Labels.severity }}
+      *Time:* {{ .StartsAt }}
+      
+      {{ range .Alerts }}
+      *Instance:* {{ .Labels.instance }}
+      *Value:* {{ .Annotations.value }}
+      {{ end }}
+      
+      <{{ .Annotations.link }}|View in CloudWatch>
+
+# ===================================================================
+# Grafana Contact Points
+# ===================================================================
+
+contactPoints:
+  - name: "sns-notifications"
+    receivers:
+      - type: "sns"
+        settings:
+          topicArn: "${sns_topic_arn}"
+          sendResolved: true
+
+  - name: "email-notifications"
+    receivers:
+      - type: "email"
+        settings:
+          addresses: ["ops-team@example.com"]
+          singleEmail: true
+
+  - name: "slack-notifications"
+    receivers:
+      - type: "slack"
+        settings:
+          url: "${slack_webhook_url}"
+          recipient: "#alerts"
+          title: "{{ .Status }}: {{ .Labels.alertname }}"
+          text: "{{ .Annotations.description }}"
+          fallback: "{{ .Labels.alertname }} - {{ .Status }}"
+
+# ===================================================================
+# Grafana Notification Policies
+# ===================================================================
+
+notificationPolicies:
+  - name: "critical-alerts"
+    receiver: "sns-notifications"
+    groupBy: ["alertname", "severity"]
+    match:
+      severity: "critical"
+    repeatInterval: "4h"
+    continue: true
+
+  - name: "warning-alerts"
+    receiver: "email-notifications"
+    groupBy: ["alertname"]
+    match:
+      severity: "warning"
+    repeatInterval: "8h"
+
+  - name: "info-alerts"
+    receiver: "slack-notifications"
+    groupBy: ["alertname"]
+    match:
+      severity: "info"
+    repeatInterval: "24h"

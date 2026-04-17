@@ -1,0 +1,210 @@
+# ===================================================================
+# Alert Rules Configuration
+# ===================================================================
+
+# EC2 Alerts
+ec2_alerts:
+  cpu_high:
+    name: "production-ec2-cpu-high"
+    metric: "CPUUtilization"
+    namespace: "AWS/EC2"
+    threshold: 80
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    description: "EC2 CPU utilization is above 80%"
+    severity: "warning"
+
+  cpu_low:
+    name: "production-ec2-cpu-low"
+    metric: "CPUUtilization"
+    namespace: "AWS/EC2"
+    threshold: 20
+    comparison: "LessThanThreshold"
+    evaluation_periods: 3
+    period: 300
+    description: "EC2 CPU utilization is below 20% (possible underutilization)"
+    severity: "info"
+
+  status_check_failed:
+    name: "production-ec2-status-check"
+    metric: "StatusCheckFailed"
+    namespace: "AWS/EC2"
+    threshold: 0
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 60
+    description: "EC2 instance status check failed"
+    severity: "critical"
+
+  memory_high:
+    name: "production-ec2-memory-high"
+    metric: "mem_used_percent"
+    namespace: "CWAgent"
+    threshold: 85
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    description: "EC2 memory utilization is above 85%"
+    severity: "warning"
+
+# RDS Alerts
+rds_alerts:
+  cpu_high:
+    name: "production-rds-cpu-high"
+    metric: "CPUUtilization"
+    namespace: "AWS/RDS"
+    threshold: 80
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    description: "RDS CPU utilization is above 80%"
+    severity: "warning"
+
+  connections_high:
+    name: "production-rds-connections-high"
+    metric: "DatabaseConnections"
+    namespace: "AWS/RDS"
+    threshold: 80
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    description: "RDS connections are high"
+    severity: "warning"
+
+  storage_low:
+    name: "production-rds-storage-low"
+    metric: "FreeStorageSpace"
+    namespace: "AWS/RDS"
+    threshold: 1024  # MB
+    comparison: "LessThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    description: "RDS storage space is low"
+    severity: "critical"
+
+# ALB Alerts
+alb_alerts:
+  response_time_high:
+    name: "production-alb-response-time"
+    metric: "TargetResponseTime"
+    namespace: "AWS/ApplicationELB"
+    threshold: 1
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    stat: "p95"
+    description: "ALB response time is above 1 second"
+    severity: "warning"
+
+  errors_5xx:
+    name: "production-alb-5xx-errors"
+    metric: "Target5xxCount"
+    namespace: "AWS/ApplicationELB"
+    threshold: 10
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 1
+    period: 60
+    stat: "Sum"
+    description: "ALB is returning 5xx errors"
+    severity: "critical"
+
+  unhealthy_hosts:
+    name: "production-alb-unhealthy-hosts"
+    metric: "UnhealthyHostCount"
+    namespace: "AWS/ApplicationELB"
+    threshold: 0
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    stat: "Maximum"
+    description: "ALB has unhealthy target hosts"
+    severity: "critical"
+
+# Lambda Alerts
+lambda_alerts:
+  errors:
+    name: "production-lambda-errors"
+    metric: "Errors"
+    namespace: "AWS/Lambda"
+    threshold: 5
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 1
+    period: 60
+    stat: "Sum"
+    description: "Lambda function is experiencing errors"
+    severity: "warning"
+
+  throttles:
+    name: "production-lambda-throttles"
+    metric: "Throttles"
+    namespace: "AWS/Lambda"
+    threshold: 5
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 1
+    period: 60
+    stat: "Sum"
+    description: "Lambda function is being throttled"
+    severity: "warning"
+
+  duration_high:
+    name: "production-lambda-duration"
+    metric: "Duration"
+    namespace: "AWS/Lambda"
+    threshold: 3000  # ms
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    stat: "p95"
+    description: "Lambda function duration is high"
+    severity: "warning"
+
+# ECS Alerts
+ecs_alerts:
+  cpu_high:
+    name: "production-ecs-cpu-high"
+    metric: "CPUUtilization"
+    namespace: "ECS/ContainerInsights"
+    threshold: 80
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    description: "ECS service CPU utilization is above 80%"
+    severity: "warning"
+
+  memory_high:
+    name: "production-ecs-memory-high"
+    metric: "MemoryUtilization"
+    namespace: "ECS/ContainerInsights"
+    threshold: 85
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    description: "ECS service memory utilization is above 85%"
+    severity: "warning"
+
+# SQS Alerts
+sqs_alerts:
+  queue_depth:
+    name: "production-sqs-queue-depth"
+    metric: "ApproximateNumberOfMessagesVisible"
+    namespace: "AWS/SQS"
+    threshold: 1000
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    stat: "Maximum"
+    description: "SQS queue depth is high"
+    severity: "warning"
+
+  oldest_message:
+    name: "production-sqs-oldest-message"
+    metric: "ApproximateAgeOfOldestMessage"
+    namespace: "AWS/SQS"
+    threshold: 300  # seconds
+    comparison: "GreaterThanThreshold"
+    evaluation_periods: 2
+    period: 300
+    stat: "Maximum"
+    description: "SQS oldest message age is high"
+    severity: "warning"
